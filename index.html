@@ -269,7 +269,7 @@ h2 {
 
 .fill {
     height: 100%;
-    width: 80%;
+    width: 75%;
     background: var(--accent);
     border-radius: 20px;
     transition: width .18s cubic-bezier(.2,.8,.2,1);
@@ -277,7 +277,7 @@ h2 {
 
 .thumb {
     position: absolute;
-    left: 80%;
+    left: 75%;
     top: 50%;
     width: 22px;
     height: 22px;
@@ -689,7 +689,7 @@ html[data-theme=light] {
       </small>
      </div>
      <label class="number">
-      <input aria-label="Quality percentage" id="number" max="100" min="0" step="1" type="number" value="80"/>
+      <input aria-label="Quality percentage" id="number" max="100" min="0" step="1" type="number" value="75"/>
       %
      </label>
     </div>
@@ -698,7 +698,7 @@ html[data-theme=light] {
      </div>
      <div class="thumb" id="thumb">
      </div>
-     <input aria-label="Image quality" id="range" max="100" min="0" type="range" value="80"/>
+     <input aria-label="Image quality" id="range" max="100" min="0" type="range" value="75"/>
     </div>
     <div class="scale">
      <span>
@@ -741,7 +741,7 @@ html[data-theme=light] {
    
 'use strict';
 const $ = id => document.getElementById(id);
-let items = [], quality = 80, revision = 0, timer, running = false, pending = false, zipping = false;
+let items = [], quality = 75, revision = 0, timer, running = false, pending = false, zipping = false;
 const types = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const fmt = n => n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : (n / 1024).toFixed(1) + ' KB';
 function theme(t) { if (!['dark', 'dim', 'light'].includes(t))
@@ -942,7 +942,7 @@ finally {
     zipping = false;
     buttons();
 } };
-visual(80);
+visual(75);
 buttons();
 (() => { const picker = document.getElementById('modePicker'), trigger = document.getElementById('modeTrigger'), select = document.getElementById('mode'), opts = [...picker.querySelectorAll('.mode-option')]; function close(focus = false) { picker.classList.remove('open'); trigger.setAttribute('aria-expanded', 'false'); if (focus)
     trigger.focus(); } function open() { picker.classList.add('open'); trigger.setAttribute('aria-expanded', 'true'); opts.find(o => o.dataset.value === select.value).focus(); } trigger.onclick = () => picker.classList.contains('open') ? close() : open(); opts.forEach(o => o.onclick = () => { select.value = o.dataset.value; document.getElementById('modeLabel').textContent = o.querySelector('strong').textContent; document.getElementById('modeSymbol').textContent = o.firstElementChild.textContent; opts.forEach(x => x.setAttribute('aria-selected', String(x === o))); select.dispatchEvent(new Event('change')); close(true); }); picker.addEventListener('keydown', e => { if (e.key === 'Escape') {
