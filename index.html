@@ -543,6 +543,11 @@ html[data-theme=light] {
     --menu-bg: #f4f3fff5;
 }
 
+
+.filename-editor { display:flex; align-items:center; gap:6px; margin:10px 0 4px; min-width:0; }
+.filename-editor input { min-width:0; flex:1; width:100%; font:inherit; font-weight:650; color:var(--fg); background:var(--glass); border:1px solid var(--edge); border-radius:8px; padding:7px 8px; }
+.filename-editor input:focus { outline:1px solid var(--accent); border-color:var(--accent); }
+.filename-extension { flex:none; color:var(--muted); font-size:13px; user-select:none; }
   </style>
  </head>
  <body>
@@ -811,6 +816,15 @@ finally {
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls)
     e.className = cls; if (txt !== undefined)
     e.textContent = txt; return e; }
+function nameParts(i) {
+    const p = i.file.name.lastIndexOf('.');
+    return p > 0 ? [i.file.name.slice(0,p), i.file.name.slice(p)] : [i.file.name, ''];
+}
+function downloadName(i) {
+    const [base, ext] = nameParts(i);
+    const clean = (i.rename ?? base).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim().replace(/[. ]+$/, '');
+    return (clean || base) + ext;
+}
 function render() { const r = $('results'); r.replaceChildren(); for (const i of items) {
     const card = el('article', 'glass file');
     if (i.url) {
@@ -819,13 +833,32 @@ function render() { const r = $('results'); r.replaceChildren(); for (const i of
         img.alt = i.file.name;
         card.append(img);
     }
-    card.append(el('div', 'filename', i.file.name));
+    const [base, ext] = nameParts(i);
+    const editor = el('div', 'filename-editor');
+    const nameInput = el('input');
+    nameInput.type = 'text';
+    nameInput.value = i.rename ?? base;
+    nameInput.placeholder = base;
+    nameInput.setAttribute('aria-label', 'Rename ' + i.file.name + ' without extension');
+    nameInput.title = 'Edit filename (extension is preserved)';
+    editor.append(nameInput, el('span', 'filename-extension', ext));
+    card.append(editor);
+    nameInput.oninput = () => {
+        i.rename = nameInput.value;
+        const link = card.querySelector('a.download');
+        if (link) link.download = downloadName(i);
+    };
+    nameInput.onblur = () => {
+        i.rename = downloadName(i).slice(0, ext ? -ext.length : undefined);
+        nameInput.value = i.rename;
+    };
+    nameInput.onkeydown = e => { if (e.key === 'Enter') nameInput.blur(); };
     if (i.blob) {
         const s = (1 - i.blob.size / i.file.size) * 100;
         card.append(el('div', 'muted', i.w + ' × ' + i.h + ' px'), el('div', 'muted', fmt(i.file.size) + ' → ' + fmt(i.blob.size)), el('div', 'saving' + (s < 0 ? ' warning' : ''), (s >= 0 ? '−' : '+') + Math.abs(s).toFixed(1) + '%'));
         const a = el('a', 'download', 'Download');
         a.href = i.url;
-        a.download = i.file.name;
+        a.download = downloadName(i);
         card.append(a);
     }
     else
@@ -890,7 +923,7 @@ function crc(a) { let c = 0xffffffff; for (const b of a)
 function header(n) { const a = new Uint8Array(n), v = new DataView(a.buffer); return { a, u: (p, x) => v.setUint16(p, x, true), d: (p, x) => v.setUint32(p, x, true) }; }
 async function archive(list) { if (list.length > 65535)
     throw Error('Too many files for ZIP32'); let offset = 0, centralSize = 0; const parts = [], central = [], names = new Set(), enc = new TextEncoder(); for (const i of list) {
-    let name = i.file.name.replace(/[\\/]/g, '_'), base = name, idx = 2;
+    let name = downloadName(i), base = name, idx = 2;
     while (names.has(name)) {
         const p = base.lastIndexOf('.');
         name = p > 0 ? base.slice(0, p) + ' (' + idx++ + ')' + base.slice(p) : base + ' (' + idx++ + ')';
